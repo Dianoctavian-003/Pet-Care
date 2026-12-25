@@ -7,6 +7,9 @@ export const styles = StyleSheet.create({
   },
 
   content: {
+    width: "100%",
+    maxWidth: 1080,
+    alignSelf: "center",
     padding: 20,
     paddingBottom: 40,
   },
@@ -93,6 +96,14 @@ export const styles = StyleSheet.create({
     marginRight: 15,
   },
 
+  petImage: {
+    width: 64,
+    height: 64,
+    marginRight: 15,
+    borderRadius: 16,
+    backgroundColor: "#FCE7F3",
+  },
+
   petInfo: {
     flex: 1,
     minWidth: 0,
@@ -111,6 +122,18 @@ export const styles = StyleSheet.create({
   },
 
   petAge: {
+    fontSize: 13,
+    color: "#777",
+    marginTop: 3,
+  },
+
+  petDescription: {
+    fontSize: 13,
+    color: "#555",
+    marginTop: 5,
+  },
+
+  petCountry: {
     fontSize: 13,
     color: "#777",
     marginTop: 3,
@@ -151,13 +174,98 @@ export const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     fontSize: 15,
+    color: "#333333",
     backgroundColor: "#FFF9FC",
+  },
+
+  formFieldLabel: {
+    marginBottom: 4,
+    color: "#444444",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  formFieldHint: {
+    marginBottom: 8,
+    color: "#6F5C64",
+    fontSize: 12,
+    lineHeight: 18,
+  },
+
+  descriptionInput: {
+    minHeight: 72,
+    textAlignVertical: "top",
   },
 
   formError: {
     color: "#B42318",
     fontSize: 13,
     marginBottom: 12,
+  },
+
+  loadErrorCard: {
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#F5C2C0",
+    borderRadius: 14,
+    backgroundColor: "#FFF1F0",
+    marginBottom: 16,
+  },
+
+  loadErrorTitle: {
+    color: "#8F1D18",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+
+  loadErrorText: {
+    color: "#7A302C",
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+
+  retryButton: {
+    alignSelf: "flex-start",
+    marginTop: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: "#A83268",
+  },
+
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+  },
+
+  emptyState: {
+    alignItems: "center",
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#F2D5E1",
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    marginBottom: 12,
+  },
+
+  emptyStateEmoji: {
+    fontSize: 38,
+  },
+
+  emptyStateTitle: {
+    marginTop: 8,
+    color: "#A83268",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+
+  emptyStateText: {
+    marginTop: 6,
+    color: "#777777",
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
   },
 
   saveButton: {
@@ -335,6 +443,14 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
+  detailImage: {
+    width: 160,
+    height: 160,
+    marginBottom: 12,
+    borderRadius: 80,
+    backgroundColor: "#FCE7F3",
+  },
+
   detailName: {
     color: "#333333",
     fontSize: 26,
@@ -355,6 +471,36 @@ export const styles = StyleSheet.create({
     marginTop: 8,
   },
 
+  detailDescription: {
+    color: "#555555",
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 12,
+    textAlign: "center",
+  },
+
+  secureVaultLink: {
+    marginTop: 24,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E0B5C8",
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+  },
+
+  secureVaultLinkTitle: {
+    color: "#A83268",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+
+  secureVaultLinkText: {
+    marginTop: 5,
+    color: "#6F5C64",
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
   detailReplaceButton: {
     backgroundColor: "#D94F8A",
     padding: 15,
@@ -363,3 +509,4 @@ export const styles = StyleSheet.create({
     marginTop: 20,
   },
 });
+

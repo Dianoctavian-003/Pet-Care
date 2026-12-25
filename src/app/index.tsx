@@ -1,98 +1,299 @@
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ErrorMessage } from "../components/ErrorMessage";
-import { Loading } from "../components/Loading";
-import { styles } from "../constants/styles";
-import { fetchPets } from "../services/petService";
-import type { Pet } from "../types/pet";
+import { PetReminderSection } from "@/components/pet-reminder-section";
+import { PetPhotoPicker } from "@/components/pet-photo-picker";
+import { styles } from "@/constants/styles";
+import { useAuth } from "@/context/AuthContext";
+import {
+  loadLocalPetPhotos,
+  removeLocalPetPhoto,
+  saveLocalPetPhoto,
+} from "@/lib/local-pet-photos";
+import { cancelPetRemindersForPet } from "@/lib/pet-reminders";
+import { getSupabaseClient } from "@/lib/supabase";
+import {
+  getPetPhotoPublicUrl,
+  removePetPhoto,
+  uploadPetPhoto,
+} from "@/lib/cloud-pet-photos";
+import { fetchSupabasePetsRest } from "@/lib/supabase-rest-pets";
+
+interface Pet {
+  id: string;
+  name: string;
+  type: string;
+  age: number;
+  country: string | null;
+  description: string;
+  photo_path: string | null;
+  legacy_catalog_id: string | null;
+}
+
+function getErrorMessage(error: unknown): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" &&
+          error !== null &&
+          "message" in error &&
+          typeof error.message === "string"
+        ? error.message
+        : "Terjadi kesalahan saat memuat data hewan.";
+  const normalizedMessage = message.toLowerCase();
+
+  if (
+    normalizedMessage.includes("pets") &&
+    (normalizedMessage.includes("does not exist") ||
+      normalizedMessage.includes("could not find the table"))
+  ) {
+    return "Tabel pets belum tersedia. Jalankan supabase/schema.sql di SQL Editor Supabase.";
+  }
+  if (
+    normalizedMessage.includes("description") &&
+    (normalizedMessage.includes("column") ||
+      normalizedMessage.includes("schema cache"))
+  ) {
+    return "Kolom deskripsi belum tersedia. Jalankan ulang supabase/schema.sql di SQL Editor Supabase.";
+  }
+  if (
+    normalizedMessage.includes("row-level security") ||
+    normalizedMessage.includes("permission denied")
+  ) {
+    return "Akses ke data hewan ditolak. Periksa kebijakan akses (RLS) tabel pets di Supabase.";
+  }
+  return message;
+}
 
 export default function HomeScreen() {
+  const { user, session, isAdmin, signOut, authNotice, setAuthNotice } =
+    useAuth();
   const [pets, setPets] = useState<Pet[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
-
+  const [photoError, setPhotoError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
   const [showForm, setShowForm] = useState(false);
-
   const [petName, setPetName] = useState("");
   const [petType, setPetType] = useState("");
   const [petAge, setPetAge] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [formError, setFormError] = useState("");
-  const [notice, setNotice] = useState<{ id: number; text: string } | null>(
-    null,
-  );
+  const [petCountry, setPetCountry] = useState("");
+  const [petDescription, setPetDescription] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [localPhotos, setLocalPhotos] = useState<Record<string, string>>({});
+  const [editId, setEditId] = useState<string | null>(null);
+  const [formOwnerId, setFormOwnerId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteOwnerId, setDeleteOwnerId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // ID pet yang sedang diedit
-  const [editId, setEditId] = useState<number | null>(null);
+  const setLocalPetPhoto = (petId: string, uri: string | null) => {
+    setLocalPhotos((currentPhotos) => {
+      const nextPhotos = { ...currentPhotos };
+      if (uri) {
+        nextPhotos[petId] = uri;
+      } else {
+        delete nextPhotos[petId];
+      }
+      return nextPhotos;
+    });
+  };
 
-  // ID pet yang ingin dihapus
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-
-  const loadPets = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-
+  const restorePetPhotos = useCallback(async (petList: Pet[]) => {
     try {
-      setPets(await fetchPets());
+      const localPhotos = await loadLocalPetPhotos(petList.map((pet) => pet.id));
+      const photos = { ...localPhotos };
+      for (const pet of petList) {
+        if (pet.photo_path) {
+          photos[pet.id] = getPetPhotoPublicUrl(pet.photo_path);
+        }
+      }
+      return {
+        photos,
+        error: "",
+      };
     } catch (error) {
-      setLoadError(
-        error instanceof Error ? error.message : "Gagal mengambil data pet.",
-      );
-    } finally {
-      setLoading(false);
+      return {
+        photos: {},
+        error: `Foto lokal tidak dapat dimuat: ${getErrorMessage(error)}`,
+      };
     }
   }, []);
+
+  const persistPetPhoto = async (petId: string, uri: string | null) => {
+    try {
+      if (uri) {
+        if (!user) {
+          throw new Error("Sesi pengguna tidak ditemukan.");
+        }
+        if (!session?.user?.id) {
+          throw new Error("Session user tidak ditemukan.");
+        }
+        const activeUserId = session.user.id;
+        console.info("Upload foto", { activeUserId, petId });
+        const photoPath = await uploadPetPhoto(activeUserId, petId, uri);
+        const { error } = await getSupabaseClient()
+          .from("pets")
+          .update({ photo_path: photoPath })
+          .eq("id", petId)
+          .eq("user_id", activeUserId);
+        if (error) {
+          throw error;
+        }
+        setLocalPetPhoto(petId, await saveLocalPetPhoto(petId, uri));
+      } else {
+        if (!user) {
+          throw new Error("Sesi pengguna tidak ditemukan.");
+        }
+        if (!session?.user?.id) {
+          throw new Error("Session user tidak ditemukan.");
+        }
+        const activeUserId = session.user.id;
+        await removePetPhoto(activeUserId, petId);
+        const { error } = await getSupabaseClient()
+          .from("pets")
+          .update({ photo_path: null })
+          .eq("id", petId)
+          .eq("user_id", activeUserId);
+        if (error) {
+          throw error;
+        }
+        await removeLocalPetPhoto(petId);
+        setLocalPetPhoto(petId, null);
+      }
+      setPhotoError("");
+    } catch (error) {
+      console.error("Foto gagal disimpan ke Supabase Storage:", error);
+      const detail =
+        error instanceof Error
+          ? error.message
+          : typeof error === "object" &&
+              error !== null &&
+              "message" in error &&
+              typeof error.message === "string"
+            ? error.message
+            : String(error);
+      setPhotoError(`Foto gagal disimpan: ${detail}`);
+    }
+  };
+
+  const fetchPets = useCallback(async (): Promise<Pet[]> => {
+    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+    const publishableKey =
+      process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+      process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+    if (!supabaseUrl || !publishableKey) {
+      throw new Error("Konfigurasi Supabase belum tersedia.");
+    }
+    if (!user || !session) {
+      throw new Error("Sesi pengguna tidak ditemukan.");
+    }
+
+    return fetchSupabasePetsRest({
+      url: supabaseUrl,
+      publishableKey,
+      accessToken: session.access_token,
+      userId: user.id,
+    });
+  }, [session, user]);
 
   useEffect(() => {
     let isMounted = true;
 
-    fetchPets()
-      .then((loadedPets) => {
-        if (!isMounted) {
-          return;
+    void fetchPets()
+      .then(async (data) => {
+        const restoredPhotos = await restorePetPhotos(data);
+        if (isMounted) {
+          setPets(data);
+          setLocalPhotos(restoredPhotos.photos);
+          setPhotoError(restoredPhotos.error);
+          setLoadedUserId(user?.id ?? null);
+          setLoadError("");
         }
-
-        setPets(loadedPets);
-        setLoadError("");
       })
       .catch((error: unknown) => {
-        if (!isMounted) {
-          return;
+        if (isMounted) {
+          setPets([]);
+          setLoadedUserId(user?.id ?? null);
+          setLoadError(getErrorMessage(error));
         }
-
-        setLoadError(
-          error instanceof Error ? error.message : "Gagal mengambil data pet.",
-        );
       })
       .finally(() => {
         if (isMounted) {
-          setLoading(false);
+          setIsLoading(false);
+          setIsRefreshing(false);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fetchPets, restorePetPhotos, user?.id]);
 
   useEffect(() => {
-    if (!notice) {
+    if (!authNotice) {
       return;
     }
 
-    const timeoutId = setTimeout(() => setNotice(null), 2500);
+    const timeoutId = setTimeout(() => setAuthNotice(null), 4000);
     return () => clearTimeout(timeoutId);
-  }, [notice]);
+  }, [authNotice, setAuthNotice]);
 
-  // Menyimpan data pet
-  const savePet = () => {
-    const trimmedName = petName.trim();
-    const trimmedType = petType.trim();
+  const isUserDataReady = loadedUserId === user?.id;
+
+  const refreshPets = async () => {
+    setIsRefreshing(true);
+    setLoadError("");
+    try {
+      const data = await fetchPets();
+      const restoredPhotos = await restorePetPhotos(data);
+      setPets(data);
+      setLocalPhotos(restoredPhotos.photos);
+      setPhotoError(restoredPhotos.error);
+    } catch (error) {
+      setLoadError(getErrorMessage(error));
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const resetForm = () => {
+    setPetName("");
+    setPetType("");
+    setPetAge("");
+    setPetCountry("");
+    setPetDescription("");
+    setPhotoUri(null);
+    setEditId(null);
+    setFormOwnerId(null);
+    setFormError("");
+    setShowForm(false);
+  };
+
+  const savePet = async () => {
+    const name = petName.trim();
+    const type = petType.trim();
     const age = Number(petAge);
 
-    if (!trimmedName || !trimmedType || !petAge.trim()) {
+    if (!name || !type || !petAge.trim()) {
       setFormError("Nama, jenis hewan, dan umur wajib diisi.");
       return;
     }
@@ -102,272 +303,467 @@ export default function HomeScreen() {
       return;
     }
 
-    // Update pet
-    if (editId !== null) {
-      const updatedPets = pets.map((pet) =>
-        pet.id === editId
-          ? {
-              ...pet,
-              name: trimmedName,
-              type: trimmedType,
-              age,
-            }
-          : pet,
-      );
+    setIsSaving(true);
+    setFormError("");
+    setLoadError("");
+    setNotice("");
 
-      setPets(updatedPets);
-      setNotice({ id: Date.now(), text: `${trimmedName} updated.` });
-    } else {
-      // Tambah pet baru
-      const newPet: Pet = {
-        id: pets.length > 0 ? Math.max(...pets.map((pet) => pet.id)) + 1 : 1,
-        name: trimmedName,
-        type: trimmedType,
+    const previousPet = editId
+      ? pets.find((pet) => pet.id === editId)
+      : undefined;
+
+    try {
+      const petValues = {
+        name,
+        type,
         age,
+        country: petCountry.trim() || null,
+        description: petDescription.trim(),
       };
 
-      setPets([...pets, newPet]);
-      setNotice({ id: Date.now(), text: `${trimmedName} added.` });
-    }
+      if (editId) {
+        if (!previousPet) {
+          throw new Error("Data hewan tidak ditemukan. Muat ulang daftar.");
+        }
 
-    resetForm();
+        setPets((currentPets) =>
+          currentPets.map((pet) =>
+            pet.id === editId ? { ...pet, ...petValues } : pet,
+          ),
+        );
+
+        const { data, error } = await getSupabaseClient()
+          .from("pets")
+          .update(petValues)
+          .eq("id", editId)
+          .select("id, name, type, age, country, description, photo_path, legacy_catalog_id")
+          .single();
+
+        if (error) {
+          throw error;
+        }
+
+        setPets((currentPets) =>
+          currentPets.map((pet) => (pet.id === editId ? data : pet)),
+        );
+        await persistPetPhoto(editId, photoUri);
+        setNotice(`${name} berhasil diperbarui.`);
+      } else {
+        const { data, error } = await getSupabaseClient()
+          .from("pets")
+          .insert(petValues)
+          .select("id, name, type, age, country, description, photo_path, legacy_catalog_id")
+          .single();
+
+        if (error) {
+          throw error;
+        }
+
+        setPets((currentPets) => [data, ...currentPets]);
+        await persistPetPhoto(data.id, photoUri);
+        setNotice(`${name} berhasil ditambahkan.`);
+      }
+
+      resetForm();
+    } catch (error) {
+      if (previousPet) {
+        setPets((currentPets) =>
+          currentPets.map((pet) =>
+            pet.id === previousPet.id ? previousPet : pet,
+          ),
+        );
+      }
+      setFormError(getErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Edit pet
-  const editPet = (pet: Pet) => {
+  const beginEdit = (pet: Pet) => {
     setEditId(pet.id);
-
+    setFormOwnerId(user?.id ?? null);
     setPetName(pet.name);
     setPetType(pet.type);
-    setPetAge(pet.age === null ? "" : String(pet.age));
-
+    setPetAge(String(pet.age));
+    setPetCountry(pet.country ?? "");
+    setPetDescription(pet.description);
+    setPhotoUri(localPhotos[pet.id] ?? null);
+    setFormError("");
     setShowForm(true);
   };
 
-  // Menampilkan konfirmasi delete
-  const deletePet = (id: number) => {
-    setDeleteId(id);
-  };
-
-  // Membatalkan delete
-  const cancelDelete = () => {
-    setDeleteId(null);
-  };
-
-  // Konfirmasi delete
-  const confirmDelete = () => {
-    if (deleteId !== null) {
-      setPets(pets.filter((pet) => pet.id !== deleteId));
-      setNotice({ id: Date.now(), text: "Pet deleted." });
-      setDeleteId(null);
+  const confirmDelete = async () => {
+    if (
+      !deleteId ||
+      !user ||
+      deleteOwnerId !== user.id ||
+      isDeleting
+    ) {
+      return;
     }
-  };
 
-  // Reset form
-  const resetForm = () => {
-    setPetName("");
-    setPetType("");
-    setPetAge("");
-    setEditId(null);
-    setFormError("");
-    setShowForm(false);
+    const idToDelete = deleteId;
+    setIsDeleting(true);
+    setDeleteError("");
+    setActionError("");
+    setNotice("");
+
+    try {
+      await removePetPhoto(user.id, idToDelete);
+      const { data, error } = await getSupabaseClient()
+        .from("pets")
+        .delete()
+        .eq("id", idToDelete)
+        .eq("user_id", user.id)
+        .select("id")
+
+      if (error) {
+        throw error;
+      }
+
+      if (!data?.some((deletedRow) => deletedRow.id === idToDelete)) {
+        throw new Error("Data hewan tidak ditemukan atau tidak dapat dihapus.");
+      }
+
+      setPets((currentPets) =>
+        currentPets.filter((pet) => pet.id !== idToDelete),
+      );
+      setDeleteId(null);
+      setDeleteOwnerId(null);
+
+      const cleanupErrors: string[] = [];
+      try {
+        await removeLocalPetPhoto(idToDelete);
+        setLocalPetPhoto(idToDelete, null);
+      } catch (error) {
+        cleanupErrors.push(
+          `Foto lokal tidak terhapus: ${getErrorMessage(error)}`,
+        );
+      }
+
+      try {
+        await cancelPetRemindersForPet(idToDelete);
+      } catch (error) {
+        cleanupErrors.push(getErrorMessage(error));
+      }
+
+      setNotice("Data hewan berhasil dihapus.");
+      if (cleanupErrors.length > 0) {
+        setActionError(
+          `Sebagian data lokal belum dibersihkan. ${cleanupErrors.join(" ")}`,
+        );
+      }
+    } catch (error) {
+      setDeleteError(getErrorMessage(error));
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const openPetDetails = (pet: Pet) => {
     router.push({
       pathname: "/pet/[id]",
       params: {
-        id: String(pet.id),
+        id: pet.id,
         name: pet.name,
         type: pet.type,
-        age: pet.age === null ? "" : String(pet.age),
+        age: String(pet.age),
+        country: pet.country ?? "",
+        description: pet.description,
       },
     });
   };
 
-  const filteredPets = pets.filter((pet) => {
-    const query = searchQuery.trim().toLowerCase();
-    return (
-      pet.name.toLowerCase().includes(query) ||
-      pet.type.toLowerCase().includes(query)
-    );
-  });
 
-  // Menampilkan setiap pet
-  const renderPet = (pet: Pet) => {
-    return (
-      <View key={pet.id} style={styles.petCard}>
+  const renderPet = ({ item }: { item: Pet }) => (
+    <View style={styles.petCard}>
+      {localPhotos[item.id] ? (
+        <Image
+          source={{ uri: localPhotos[item.id] }}
+          style={styles.petImage}
+        />
+      ) : (
         <Text style={styles.petEmoji}>🐾</Text>
-
-        <View style={styles.petInfo}>
-          <Text style={styles.petName}>{pet.name}</Text>
-
-          <Text style={styles.petType}>{pet.type}</Text>
-
-          <Text style={styles.petAge}>
-            Age: {pet.age === null ? "Not provided" : `${pet.age} years`}
-          </Text>
-
-          <View style={styles.actionRow}>
-            <Pressable style={styles.editButton} onPress={() => editPet(pet)}>
+      )}
+      <View style={styles.petInfo}>
+        <Text style={styles.petName}>{item.name}</Text>
+        <Text style={styles.petType}>{item.type}</Text>
+        <Text style={styles.petAge}>Umur: {item.age} tahun</Text>
+        {item.description ? (
+          <Text style={styles.petDescription}>{item.description}</Text>
+        ) : null}
+        <Text style={styles.petCountry}>
+          Asal: {item.country || "Belum diisi"}
+        </Text>
+        <View style={styles.actionRow}>
+          {!item.legacy_catalog_id || isAdmin ? (
+            <Pressable
+              style={styles.editButton}
+              onPress={() => beginEdit(item)}
+            >
               <Text style={styles.editText}>Edit</Text>
             </Pressable>
+          ) : null}
+          <Pressable
+            style={styles.detailButton}
+            onPress={() => openPetDetails(item)}
+          >
+            <Text style={styles.detailText}>Detail</Text>
+          </Pressable>
 
-            <Pressable
-              style={styles.detailButton}
-              onPress={() => openPetDetails(pet)}
-            >
-              <Text style={styles.detailText}>Details</Text>
-            </Pressable>
-
+          {!item.legacy_catalog_id || isAdmin ? (
             <Pressable
               style={styles.deleteButton}
-              onPress={() => deletePet(pet.id)}
+              onPress={() => {
+                setDeleteId(item.id);
+                setDeleteOwnerId(user?.id ?? null);
+                setDeleteError("");
+                setActionError("");
+              }}
             >
-              <Text style={styles.deleteText}>Delete</Text>
+              <Text style={styles.deleteText}>Hapus</Text>
             </Pressable>
-          </View>
+          ) : null}
         </View>
       </View>
-    );
-  };
+    </View>
+  );
 
-  return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.logo}>🐾</Text>
-
-          <View>
-            <Text style={styles.title}>Pet Care</Text>
-
-            <Text style={styles.subtitle}>Take care of your lovely pet</Text>
-          </View>
+  const listHeader = (
+    <View>
+      <View style={styles.header}>
+        <Text style={styles.logo}>🐾</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Pet Care</Text>
+          <Text style={styles.subtitle}>Halo, {user?.user_metadata?.full_name || user?.email}</Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            void signOut().catch((error: unknown) =>
+              setLoadError(getErrorMessage(error)),
+            );
+          }}
+        >
+          <Text style={styles.detailText}>Keluar</Text>
+        </Pressable>
+      </View>
 
-        {notice && (
-          <Text key={notice.id} style={styles.notice}>
-            {notice.text}
-          </Text>
-        )}
+      <View style={styles.welcomeCard}>
+        <Text style={styles.welcomeTitle}>Rawat teman berbulu Anda</Text>
+        <Text style={styles.welcomeText}>
+          Catat dan kelola informasi hewan peliharaan Anda dengan aman.
+        </Text>
+      </View>
 
-        {/* Welcome Card */}
-        <View style={styles.welcomeCard}>
-          <Text style={styles.welcomeTitle}>Hello, Pet Parent! 👋</Text>
-
-          <Text style={styles.welcomeText}>
-            Keep your pets happy, healthy, and loved.
-          </Text>
-        </View>
-
-        {/* Pet List */}
-        <Text style={styles.sectionTitle}>My Pets</Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Search pets by name or type"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-
-        {loading ? (
-          <Loading />
-        ) : loadError ? (
-          <ErrorMessage message={loadError} onRetry={loadPets} />
-        ) : filteredPets.length > 0 ? (
-          filteredPets.map(renderPet)
-        ) : (
-          <Text>
-            {pets.length === 0 ? "No pets yet." : "No pets found."}
-          </Text>
-        )}
-
-        {/* Add Pet Button */}
-        {!showForm && (
+      <Text style={styles.sectionTitle}>
+        Hewan Saya
+        {isUserDataReady && !loadError ? ` (${pets.length})` : ""}
+      </Text>
+      {authNotice ? <Text style={styles.notice}>{authNotice}</Text> : null}
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      {actionError ? <Text style={styles.formError}>{actionError}</Text> : null}
+      {photoError ? <Text style={styles.formError}>{photoError}</Text> : null}
+      {isUserDataReady && loadError ? (
+        <View style={styles.loadErrorCard}>
+          <Text style={styles.loadErrorTitle}>Data hewan belum termuat</Text>
+          <Text style={styles.loadErrorText}>{loadError}</Text>
           <Pressable
-            style={styles.button}
-            onPress={() => {
-              setEditId(null);
-              setShowForm(true);
-            }}
+            style={styles.retryButton}
+            onPress={() => void refreshPets()}
+            disabled={isRefreshing}
           >
-            <Text style={styles.buttonText}>+ Add Pet</Text>
-          </Pressable>
-        )}
-
-        {/* Form */}
-        {showForm && (
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>
-              {editId !== null ? "Update Pet" : "Add New Pet"}
+            <Text style={styles.retryButtonText}>
+              {isRefreshing ? "Memuat..." : "Coba lagi"}
             </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {isLoading || !isUserDataReady ? (
+        <ActivityIndicator color="#A83268" style={{ marginVertical: 20 }} />
+      ) : null}
+      {isUserDataReady && !loadError && pets.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyStateEmoji}>🐾</Text>
+          <Text style={styles.emptyStateTitle}>Belum ada hewan</Text>
+          <Text style={styles.emptyStateText}>
+            Tambahkan profil hewan pertama untuk mulai mencatat perawatannya.
+          </Text>
+        </View>
+      ) : null}
 
-            <TextInput
-              style={styles.input}
-              placeholder="Pet name"
-              value={petName}
-              onChangeText={setPetName}
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="Pet type"
-              value={petType}
-              onChangeText={setPetType}
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="Age"
-              value={petAge}
-              onChangeText={setPetAge}
-              keyboardType="numeric"
-            />
-
-            {formError ? (
-              <Text style={styles.formError}>{formError}</Text>
-            ) : null}
-
-            <Pressable style={styles.saveButton} onPress={savePet}>
+      {isUserDataReady &&
+      (!showForm || formOwnerId !== user?.id) ? (
+        <Pressable
+          style={styles.button}
+          onPress={() => {
+            setPetName("");
+            setPetType("");
+            setPetAge("");
+            setPetCountry("");
+            setPetDescription("");
+            setPhotoUri(null);
+            setEditId(null);
+            setFormOwnerId(user?.id ?? null);
+            setFormError("");
+            setShowForm(true);
+          }}
+        >
+          <Text style={styles.buttonText}>+ Tambah Hewan</Text>
+        </Pressable>
+      ) : isUserDataReady && formOwnerId === user?.id ? (
+        <View style={styles.form}>
+          <Text style={styles.formTitle}>
+            {editId ? "Perbarui Hewan" : "Tambah Hewan"}
+          </Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Nama hewan"
+            placeholderTextColor="#806A74"
+            value={petName}
+            onChangeText={setPetName}
+            maxLength={80}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Jenis (kucing, anjing, ...)"
+            placeholderTextColor="#806A74"
+            value={petType}
+            onChangeText={setPetType}
+            maxLength={50}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Umur (tahun)"
+            placeholderTextColor="#806A74"
+            value={petAge}
+            onChangeText={setPetAge}
+            keyboardType="number-pad"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Asal (opsional)"
+            placeholderTextColor="#806A74"
+            value={petCountry}
+            onChangeText={setPetCountry}
+            maxLength={80}
+          />
+          <Text style={styles.formFieldLabel}>Keterangan hewan</Text>
+          <Text style={styles.formFieldHint}>
+            Ceritakan sifat, kebiasaan, atau informasi penting lainnya.
+          </Text>
+          <TextInput
+            style={[styles.input, styles.descriptionInput]}
+            placeholder="Tulis keterangan di sini (opsional)"
+            placeholderTextColor="#806A74"
+            value={petDescription}
+            onChangeText={setPetDescription}
+            multiline
+            maxLength={240}
+          />
+          <PetPhotoPicker uri={photoUri} onChange={setPhotoUri} />
+          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+          <Pressable
+            style={[styles.saveButton, isSaving && { opacity: 0.6 }]}
+            onPress={() => void savePet()}
+            disabled={isSaving}
+          >
+            {isSaving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
               <Text style={styles.buttonText}>
-                {editId !== null ? "Update Pet" : "Save Pet"}
+                {editId ? "Simpan Perubahan" : "Simpan"}
+              </Text>
+            )}
+          </Pressable>
+          <Pressable style={styles.cancelButton} onPress={resetForm}>
+            <Text style={styles.cancelText}>Batal</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {isUserDataReady && deleteId && deleteOwnerId === user?.id ? (
+        <View style={styles.deleteBox}>
+          <Text style={styles.deleteTitle}>Hapus data hewan?</Text>
+          <Text style={styles.deleteMessage}>
+            Tindakan ini tidak dapat dibatalkan.
+          </Text>
+          {deleteError ? (
+            <Text style={styles.formError}>{deleteError}</Text>
+          ) : null}
+          <View style={styles.deleteActions}>
+            <Pressable
+              style={styles.cancelDeleteButton}
+              onPress={() => {
+                setDeleteId(null);
+                setDeleteOwnerId(null);
+                setDeleteError("");
+              }}
+              disabled={isDeleting}
+            >
+              <Text style={styles.cancelDeleteText}>Batal</Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.confirmDeleteButton,
+                isDeleting && { opacity: 0.6 },
+              ]}
+              onPress={() => void confirmDelete()}
+              disabled={isDeleting}
+            >
+              <Text style={styles.confirmDeleteText}>
+                {isDeleting ? "Menghapus..." : "Hapus"}
               </Text>
             </Pressable>
-
-            <Pressable style={styles.cancelButton} onPress={resetForm}>
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
           </View>
-        )}
+        </View>
+      ) : null}
 
-        {/* Delete Confirmation */}
-        {deleteId !== null && (
-          <View style={styles.deleteBox}>
-            <Text style={styles.deleteTitle}>Delete Pet?</Text>
-
-            <Text style={styles.deleteMessage}>
-              Are you sure you want to delete this pet?
-            </Text>
-
-            <View style={styles.deleteActions}>
-              <Pressable
-                style={styles.cancelDeleteButton}
-                onPress={cancelDelete}
-              >
-                <Text style={styles.cancelDeleteText}>Cancel</Text>
-              </Pressable>
-
-              <Pressable
-                style={styles.confirmDeleteButton}
-                onPress={confirmDelete}
-              >
-                <Text style={styles.confirmDeleteText}>Delete</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
-      </ScrollView>
+      {user && isUserDataReady ? <PetReminderSection pets={pets} /> : null}
+      {user && isUserDataReady ? (
+        <Pressable
+          style={styles.secureVaultLink}
+          onPress={() => router.push("/push")}
+        >
+          <Text style={styles.secureVaultLinkTitle}>Push Notifications</Text>
+          <Text style={styles.secureVaultLinkText}>
+            Buka halaman terpisah untuk mendaftarkan dan menyalin token push.
+          </Text>
+        </Pressable>
+      ) : null}
+      {user && isUserDataReady ? (
+        <Pressable
+          style={styles.secureVaultLink}
+          onPress={() => router.push("/secure-vault")}
+        >
+          <Text style={styles.secureVaultLinkTitle}>Demo Secure Token</Text>
+          <Text style={styles.secureVaultLinkText}>
+            Buka contoh penyimpanan token aman di halaman terpisah.
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <FlatList
+        data={isUserDataReady ? pets : []}
+        keyExtractor={(pet) => pet.id}
+        renderItem={renderPet}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={
+          <View style={{ height: 40 }} />
+        }
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void refreshPets()}
+            tintColor="#A83268"
+          />
+        }
+      />
+    </SafeAreaView>
   );
 }

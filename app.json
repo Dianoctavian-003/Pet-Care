@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Pet Care",
+    "slug": "petcare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/paw-icon.png",
+    "scheme": "modul1",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/paw-icon.png"
+    },
+    "android": {
+      "package": "com.petcare.app",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/paw-icon.png",
+        "monochromeImage": "./assets/images/paw-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/paw-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/paw-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan Pet Care mengambil foto hewan.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan Pet Care memilih foto hewan dari galeri.",
+          "cameraPermission": "Izinkan Pet Care mengambil foto hewan.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "95d29012-29a4-47ad-afcd-19e0a146814d"
+      }
+    },
+    "owner": "hanifdzs-team"
+  }
+}
