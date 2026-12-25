@@ -1,0 +1,28 @@
+{
+  "catalogPets": [
+    {
+      "id": 1,
+      "name": "Milo",
+      "type": "Kucing",
+      "age": 2,
+      "country": "Indonesia",
+      "description": "Ramah dan suka bermain."
+    },
+    {
+      "id": 2,
+      "name": "Luna",
+      "type": "Anjing",
+      "age": 3,
+      "country": "Indonesia",
+      "description": "Tenang dan cocok untuk keluarga."
+    },
+    {
+      "id": 3,
+      "name": "Oyen",
+      "type": "Kucing",
+      "age": 1,
+      "country": null,
+      "description": "Aktif, sehat, dan suka dielus."
+    }
+  ]
+}
