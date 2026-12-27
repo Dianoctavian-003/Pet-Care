@@ -18,6 +18,7 @@ import {
 import type { NotificationResponse } from "expo-notifications";
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { PetCareColors } from "@/constants/styles";
 import { getNotificationHref } from "@/lib/notification-routing";
 
 function RootNavigator() {
@@ -112,7 +113,7 @@ function RootNavigator() {
   if (isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color="#A83268" size="large" />
+        <ActivityIndicator color={PetCareColors.secondary} size="large" />
       </View>
     );
   }
@@ -124,6 +125,9 @@ function RootNavigator() {
       <Stack.Screen name="pet/[id]" />
       <Stack.Screen name="push" />
       <Stack.Screen name="secure-vault" />
+      <Stack.Screen name="catalog" />
+      <Stack.Screen name="profile" />
+      <Stack.Screen name="admin/catalog" />
     </Stack>
   );
 }
@@ -145,6 +149,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF7FB",
+    backgroundColor: PetCareColors.background,
   },
 });

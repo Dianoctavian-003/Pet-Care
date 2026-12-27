@@ -18,6 +18,7 @@ import {
   type PetReminder,
   type PetReminderKind,
 } from "@/lib/pet-reminders";
+import { PetCareColors } from "@/constants/styles";
 
 type PetOption = {
   id: string;
@@ -250,7 +251,7 @@ export function PetReminderSection({ pets, petId }: Props) {
           disabled={isSendingTest}
         >
           {isSendingTest ? (
-            <ActivityIndicator color="#A83268" />
+            <ActivityIndicator color={PetCareColors.secondary} />
           ) : (
             <Text style={styles.testButtonText}>Kirim notifikasi uji</Text>
           )}
@@ -357,7 +358,7 @@ export function PetReminderSection({ pets, petId }: Props) {
             disabled={isSaving}
           >
             {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={PetCareColors.card} />
             ) : (
               <Text style={styles.addButtonText}>Buat pengingat</Text>
             )}
@@ -377,7 +378,7 @@ export function PetReminderSection({ pets, petId }: Props) {
 
       <Text style={styles.listTitle}>Pengingat terjadwal</Text>
       {isLoading ? (
-        <ActivityIndicator color="#A83268" style={styles.loading} />
+        <ActivityIndicator color={PetCareColors.secondary} style={styles.loading} />
       ) : null}
       {!isLoading && visibleReminders.length === 0 ? (
         <Text style={styles.emptyText}>Belum ada pengingat aktif.</Text>
@@ -412,18 +413,18 @@ const styles = StyleSheet.create({
     marginTop: 24,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#F2D5E1",
-    borderRadius: 18,
-    backgroundColor: "#FFF9FC",
+    borderColor: PetCareColors.border,
+    borderRadius: 20,
+    backgroundColor: PetCareColors.card,
   },
   title: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 21,
     fontWeight: "700",
   },
   subtitle: {
     marginTop: 4,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
   label: {
     marginTop: 14,
     marginBottom: 7,
-    color: "#444444",
+    color: PetCareColors.textPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -452,18 +453,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 13,
     borderRadius: 18,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
   selectedChoice: {
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   choiceText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 13,
     fontWeight: "600",
   },
   selectedChoiceText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
   },
   dateTimeRow: {
     flexDirection: "row",
@@ -478,17 +479,17 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
+    borderColor: PetCareColors.border,
     borderRadius: 9,
-    backgroundColor: "#FFFFFF",
-    color: "#333333",
+    backgroundColor: PetCareColors.card,
+    color: PetCareColors.textPrimary,
     fontSize: 14,
   },
   form: {
     marginTop: 12,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PetCareColors.card,
   },
   dateInput: {
     flex: 1,
@@ -498,28 +499,28 @@ const styles = StyleSheet.create({
     width: 112,
   },
   inputLabel: {
-    color: "#444444",
+    color: PetCareColors.textPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
   inputHint: {
-    color: "#806A74",
+    color: PetCareColors.textSecondary,
     fontSize: 11,
   },
   error: {
     marginTop: 8,
     padding: 10,
     borderRadius: 9,
-    backgroundColor: "#FEE4E2",
-    color: "#B42318",
+    backgroundColor: PetCareColors.errorBackground,
+    color: PetCareColors.error,
     lineHeight: 20,
   },
   notice: {
     marginTop: 8,
     padding: 10,
     borderRadius: 9,
-    backgroundColor: "#E5F5ED",
-    color: "#246B45",
+    backgroundColor: PetCareColors.successBackground,
+    color: PetCareColors.success,
   },
   addButton: {
     minHeight: 44,
@@ -528,10 +529,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   addButtonText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
     fontWeight: "700",
   },
   testButton: {
@@ -541,12 +542,12 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
+    borderColor: PetCareColors.border,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PetCareColors.card,
   },
   testButtonText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
   cancelFormButton: {
@@ -556,10 +557,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
   cancelFormText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
   disabled: {
@@ -568,7 +569,7 @@ const styles = StyleSheet.create({
   listTitle: {
     marginTop: 22,
     marginBottom: 10,
-    color: "#333333",
+    color: PetCareColors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -577,7 +578,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     marginTop: 12,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -588,29 +589,29 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PetCareColors.card,
   },
   reminderDetails: {
     flex: 1,
     minWidth: 0,
   },
   reminderName: {
-    color: "#333333",
+    color: PetCareColors.textPrimary,
     fontWeight: "700",
   },
   reminderDate: {
     marginTop: 4,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 12,
   },
   cancelReminderButton: {
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 16,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
   cancelReminderText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
 });

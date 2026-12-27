@@ -1,9 +1,24 @@
 import { StyleSheet } from "react-native";
 
+export const PetCareColors = {
+  primary: "#D94F8C",
+  secondary: "#A72D68",
+  background: "#FFF7FB",
+  card: "#FFFFFF",
+  softPink: "#FCE4EF",
+  textPrimary: "#29232A",
+  textSecondary: "#8A7D85",
+  border: "#F0D5E1",
+  error: "#B42318",
+  errorBackground: "#FEE4E2",
+  success: "#246B45",
+  successBackground: "#E5F5ED",
+} as const;
+
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFF7FB",
+    backgroundColor: PetCareColors.background,
   },
 
   content: {
@@ -11,54 +26,73 @@ export const styles = StyleSheet.create({
     maxWidth: 1080,
     alignSelf: "center",
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 32,
   },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
+  },
+
+  headerTitle: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  navLink: {
+    marginLeft: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: PetCareColors.softPink,
+  },
+
+  navLinkText: {
+    color: PetCareColors.secondary,
+    fontSize: 12,
+    fontWeight: "700",
   },
 
   logo: {
-    fontSize: 42,
-    marginRight: 12,
+    fontSize: 36,
+    marginRight: 10,
   },
 
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#D94F8A",
+    fontSize: 26,
+    fontWeight: "800",
+    color: PetCareColors.secondary,
   },
 
   subtitle: {
     fontSize: 14,
-    color: "#777",
+    color: PetCareColors.textSecondary,
     marginTop: 3,
   },
 
   welcomeCard: {
-    backgroundColor: "#FAD9E8",
+    backgroundColor: PetCareColors.softPink,
     padding: 20,
-    borderRadius: 18,
-    marginBottom: 25,
+    borderRadius: 20,
+    marginBottom: 22,
   },
 
   welcomeTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#A83268",
+    color: PetCareColors.secondary,
     marginBottom: 8,
   },
 
   welcomeText: {
     fontSize: 14,
-    color: "#6B4054",
+    color: PetCareColors.textSecondary,
   },
 
   notice: {
-    color: "#246B45",
-    backgroundColor: "#E5F5ED",
+    color: PetCareColors.success,
+    backgroundColor: PetCareColors.successBackground,
     padding: 12,
     borderRadius: 10,
     marginBottom: 16,
@@ -68,27 +102,29 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#333",
+    color: PetCareColors.textPrimary,
     marginBottom: 12,
   },
 
   petCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    padding: 16,
-    borderRadius: 16,
+    backgroundColor: PetCareColors.card,
+    padding: 15,
+    borderRadius: 18,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: PetCareColors.border,
 
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
 
-    elevation: 3,
+    elevation: 1,
   },
 
   petEmoji: {
@@ -101,7 +137,7 @@ export const styles = StyleSheet.create({
     height: 64,
     marginRight: 15,
     borderRadius: 16,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
 
   petInfo: {
@@ -112,82 +148,86 @@ export const styles = StyleSheet.create({
   petName: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#333",
+    color: PetCareColors.textPrimary,
   },
 
   petType: {
     fontSize: 14,
-    color: "#D94F8A",
+    color: PetCareColors.primary,
     marginTop: 3,
   },
 
   petAge: {
     fontSize: 13,
-    color: "#777",
+    color: PetCareColors.textSecondary,
     marginTop: 3,
   },
 
   petDescription: {
     fontSize: 13,
-    color: "#555",
+    color: PetCareColors.textSecondary,
     marginTop: 5,
   },
 
   petCountry: {
     fontSize: 13,
-    color: "#777",
+    color: PetCareColors.textSecondary,
     marginTop: 3,
   },
 
   button: {
-    backgroundColor: "#D94F8A",
-    padding: 15,
+    backgroundColor: PetCareColors.primary,
+    minHeight: 50,
+    paddingHorizontal: 18,
     borderRadius: 14,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 10,
   },
 
   buttonText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
     fontSize: 16,
     fontWeight: "bold",
   },
 
   form: {
-    backgroundColor: "#FFFFFF",
-    padding: 20,
-    borderRadius: 16,
-    marginTop: 15,
+    backgroundColor: PetCareColors.card,
+    padding: 18,
+    borderRadius: 20,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: PetCareColors.border,
   },
 
   formTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#D94F8A",
+    color: PetCareColors.primary,
     marginBottom: 15,
   },
 
   input: {
     borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 10,
-    padding: 12,
+    borderColor: PetCareColors.border,
+    borderRadius: 12,
+    padding: 13,
     marginBottom: 12,
     fontSize: 15,
-    color: "#333333",
-    backgroundColor: "#FFF9FC",
+    color: PetCareColors.textPrimary,
+    backgroundColor: "#FFFBFD",
   },
 
   formFieldLabel: {
     marginBottom: 4,
-    color: "#444444",
+    color: PetCareColors.textPrimary,
     fontSize: 14,
     fontWeight: "700",
   },
 
   formFieldHint: {
     marginBottom: 8,
-    color: "#6F5C64",
+    color: PetCareColors.textSecondary,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -198,7 +238,7 @@ export const styles = StyleSheet.create({
   },
 
   formError: {
-    color: "#B42318",
+    color: PetCareColors.error,
     fontSize: 13,
     marginBottom: 12,
   },
@@ -206,20 +246,20 @@ export const styles = StyleSheet.create({
   loadErrorCard: {
     padding: 16,
     borderWidth: 1,
-    borderColor: "#F5C2C0",
+    borderColor: "#F3C4C3",
     borderRadius: 14,
-    backgroundColor: "#FFF1F0",
+    backgroundColor: PetCareColors.errorBackground,
     marginBottom: 16,
   },
 
   loadErrorTitle: {
-    color: "#8F1D18",
+    color: PetCareColors.error,
     fontSize: 16,
     fontWeight: "700",
   },
 
   loadErrorText: {
-    color: "#7A302C",
+    color: "#7C3B37",
     fontSize: 14,
     lineHeight: 20,
     marginTop: 6,
@@ -231,11 +271,11 @@ export const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
 
   retryButtonText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
     fontWeight: "700",
   },
 
@@ -243,9 +283,9 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     padding: 24,
     borderWidth: 1,
-    borderColor: "#F2D5E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: PetCareColors.border,
+    borderRadius: 18,
+    backgroundColor: PetCareColors.card,
     marginBottom: 12,
   },
 
@@ -255,37 +295,39 @@ export const styles = StyleSheet.create({
 
   emptyStateTitle: {
     marginTop: 8,
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 17,
     fontWeight: "700",
   },
 
   emptyStateText: {
     marginTop: 6,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
   },
 
   saveButton: {
-    backgroundColor: "#A83268",
-    padding: 14,
-    borderRadius: 12,
+    backgroundColor: PetCareColors.secondary,
+    minHeight: 50,
+    paddingHorizontal: 16,
+    borderRadius: 14,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 5,
   },
 
   cancelButton: {
     marginTop: 10,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
 
   cancelText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 15,
     fontWeight: "bold",
   },
@@ -300,7 +342,7 @@ export const styles = StyleSheet.create({
   },
 
   detailButton: {
-    backgroundColor: "#E5F5ED",
+    backgroundColor: PetCareColors.successBackground,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
@@ -309,13 +351,13 @@ export const styles = StyleSheet.create({
   },
 
   detailText: {
-    color: "#246B45",
+    color: PetCareColors.success,
     fontSize: 13,
     fontWeight: "bold",
   },
 
   editButton: {
-    backgroundColor: "#FAD9E8",
+    backgroundColor: PetCareColors.softPink,
     paddingVertical: 8,
     paddingHorizontal: 18,
     borderRadius: 20,
@@ -323,7 +365,7 @@ export const styles = StyleSheet.create({
   },
 
   deleteButton: {
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
     paddingVertical: 8,
     paddingHorizontal: 18,
     borderRadius: 20,
@@ -333,7 +375,7 @@ export const styles = StyleSheet.create({
   },
 
   editText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 13,
     fontWeight: "bold",
   },
@@ -347,34 +389,34 @@ export const styles = StyleSheet.create({
   /* Kotak konfirmasi Delete */
 
   deleteBox: {
-    backgroundColor: "#FFFFFF",
-    padding: 20,
-    borderRadius: 16,
+    backgroundColor: PetCareColors.card,
+    padding: 18,
+    borderRadius: 18,
     marginTop: 15,
     borderWidth: 1,
-    borderColor: "#FAD9E8",
+    borderColor: PetCareColors.border,
 
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
 
-    elevation: 3,
+    elevation: 1,
   },
 
   deleteTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#A83268",
+    color: PetCareColors.secondary,
     marginBottom: 8,
   },
 
   deleteMessage: {
     fontSize: 14,
-    color: "#777",
+    color: PetCareColors.textSecondary,
     marginBottom: 15,
   },
 
@@ -384,7 +426,7 @@ export const styles = StyleSheet.create({
   },
 
   cancelDeleteButton: {
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 20,
@@ -392,13 +434,13 @@ export const styles = StyleSheet.create({
   },
 
   cancelDeleteText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 13,
     fontWeight: "bold",
   },
 
   confirmDeleteButton: {
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 20,
@@ -412,30 +454,30 @@ export const styles = StyleSheet.create({
 
   detailContainer: {
     flexGrow: 1,
-    backgroundColor: "#FFF7FB",
+    backgroundColor: PetCareColors.background,
     padding: 20,
   },
 
   detailBackButton: {
     alignSelf: "flex-start",
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 20,
-    marginBottom: 24,
+    borderRadius: 14,
+    marginBottom: 18,
   },
 
   detailBackText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 15,
     fontWeight: "bold",
   },
 
   detailCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PetCareColors.card,
     alignItems: "center",
     padding: 24,
-    borderRadius: 18,
+    borderRadius: 20,
   },
 
   detailEmoji: {
@@ -448,64 +490,44 @@ export const styles = StyleSheet.create({
     height: 160,
     marginBottom: 12,
     borderRadius: 80,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
 
   detailName: {
-    color: "#333333",
+    color: PetCareColors.textPrimary,
     fontSize: 26,
     fontWeight: "bold",
     textAlign: "center",
   },
 
   detailType: {
-    color: "#D94F8A",
+    color: PetCareColors.primary,
     fontSize: 17,
     marginTop: 8,
     textAlign: "center",
   },
 
   detailAge: {
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 15,
     marginTop: 8,
   },
 
   detailDescription: {
-    color: "#555555",
+    color: PetCareColors.textSecondary,
     fontSize: 15,
     lineHeight: 22,
     marginTop: 12,
     textAlign: "center",
   },
 
-  secureVaultLink: {
-    marginTop: 24,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
-  },
-
-  secureVaultLinkTitle: {
-    color: "#A83268",
-    fontSize: 17,
-    fontWeight: "700",
-  },
-
-  secureVaultLinkText: {
-    marginTop: 5,
-    color: "#6F5C64",
-    fontSize: 13,
-    lineHeight: 19,
-  },
-
   detailReplaceButton: {
-    backgroundColor: "#D94F8A",
-    padding: 15,
+    backgroundColor: PetCareColors.primary,
+    minHeight: 50,
+    paddingHorizontal: 18,
     borderRadius: 14,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 20,
   },
 });

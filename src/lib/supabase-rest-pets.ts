@@ -40,6 +40,7 @@ export function fetchSupabasePetsRest(params: {
     "id,name,type,age,country,description,photo_path,legacy_catalog_id",
   );
   endpoint.searchParams.set("user_id", `eq.${params.userId}`);
+  endpoint.searchParams.set("legacy_catalog_id", "is.null");
   endpoint.searchParams.set("order", "name.asc");
 
   return fetch(endpoint.toString(), {

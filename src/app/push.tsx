@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 import { useAuth } from "@/context/AuthContext";
+import { PetCareColors } from "@/constants/styles";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export default function PushScreen() {
@@ -25,7 +26,7 @@ export default function PushScreen() {
   const [isRegistering, setIsRegistering] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [pushTitle, setPushTitle] = useState("Pet Care");
-  const [pushBody, setPushBody] = useState("Push remote otomatis dari aplikasi.");
+  const [pushBody, setPushBody] = useState("Permintaan push uji dari Pet Care.");
   const [delaySeconds, setDelaySeconds] = useState("10");
 
   const registerToken = async () => {
@@ -86,35 +87,64 @@ export default function PushScreen() {
         throw new Error("Jeda harus berupa bilangan bulat.");
       }
 
-      console.info("Membuat push request", {
-        userId: user.id,
-        title,
-        delaySeconds: delay,
-      });
-      if (delay > 0) {
-        setNotice(`Push akan dikirim setelah ${delay} detik.`);
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, delay * 1000);
-        });
+      if (delay > 60) {
+        throw new Error("Jeda maksimal untuk tes push adalah 60 detik.");
       }
 
-      const { error: requestError } = await getSupabaseClient()
-        .from("push_requests")
-        .insert({
-          user_id: user.id,
-          title,
-          body,
-          data: { screen: "/push" },
+      setNotice(
+        delay > 0
+          ? `Push akan dikirim dari server setelah ${delay} detik.`
+          : "Mengirim push dari server...",
+      );
+
+      const { data, error: requestError } = await getSupabaseClient().functions
+        .invoke("send-push-test", {
+          body: {
+            title,
+            body,
+            delaySeconds: delay,
+          },
         });
       if (requestError) {
-        console.error("Gagal membuat push request:", requestError);
-        throw requestError;
+        let message = requestError.message;
+        if (
+          "context" in requestError &&
+          requestError.context instanceof Response
+        ) {
+          const responseBody: unknown = await requestError.context
+            .clone()
+            .json()
+            .catch(() => null);
+          if (
+            typeof responseBody === "object" &&
+            responseBody !== null &&
+            "error" in responseBody &&
+            typeof responseBody.error === "string"
+          ) {
+            message = responseBody.error;
+            if (
+              "code" in responseBody &&
+              typeof responseBody.code === "string"
+            ) {
+              message += ` (${responseBody.code})`;
+            }
+          }
+        }
+        throw new Error(message);
       }
 
-      console.info("Push request berhasil dibuat.");
-      setNotice("Permintaan push dikirim.");
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("ticketId" in data) ||
+        typeof data.ticketId !== "string"
+      ) {
+        throw new Error("Respons pengiriman push dari server tidak valid.");
+      }
+      setNotice(
+        `Expo menerima push (ticket ${data.ticketId}). Ini belum memastikan notifikasi tampil di perangkat.`,
+      );
     } catch (sendError) {
-      console.error("Push remote gagal:", sendError);
       setError(
         sendError instanceof Error
           ? `Push remote gagal: ${sendError.message}`
@@ -185,7 +215,7 @@ export default function PushScreen() {
             ]}
           >
             {isRegistering ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={PetCareColors.card} />
             ) : (
               <Text style={styles.primaryButtonText}>Daftarkan Token</Text>
             )}
@@ -240,9 +270,11 @@ export default function PushScreen() {
                 ]}
               >
                 {isSending ? (
-                  <ActivityIndicator color="#A83268" />
+                  <ActivityIndicator color={PetCareColors.secondary} />
                 ) : (
-                  <Text style={styles.secondaryButtonText}>Kirim Setelah Jeda</Text>
+                  <Text style={styles.secondaryButtonText}>
+                    Kirim Push Setelah Jeda
+                  </Text>
                 )}
               </Pressable>
             </View>
@@ -256,7 +288,7 @@ export default function PushScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFF7FB",
+    backgroundColor: PetCareColors.background,
   },
   content: {
     flexGrow: 1,
@@ -268,7 +300,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   backText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -276,25 +308,25 @@ const styles = StyleSheet.create({
     marginTop: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#F2D5E1",
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    borderColor: PetCareColors.border,
+    borderRadius: 20,
+    backgroundColor: PetCareColors.card,
   },
   eyebrow: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.5,
   },
   title: {
     marginTop: 6,
-    color: "#30232A",
+    color: PetCareColors.textPrimary,
     fontSize: 28,
     fontWeight: "800",
   },
   description: {
     marginTop: 8,
-    color: "#6F5C64",
+    color: PetCareColors.textSecondary,
     fontSize: 14,
     lineHeight: 21,
   },
@@ -312,7 +344,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 10,
     backgroundColor: "#FEE4E2",
-    color: "#B42318",
+    color: PetCareColors.error,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -320,8 +352,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: "#E5F5ED",
-    color: "#246B45",
+    backgroundColor: PetCareColors.successBackground,
+    color: PetCareColors.success,
     fontSize: 13,
   },
   primaryButton: {
@@ -331,7 +363,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   primaryButtonText: {
     color: "#FFFFFF",
@@ -344,7 +376,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   tokenLabel: {
-    color: "#30232A",
+    color: PetCareColors.textPrimary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -352,8 +384,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: "#F8EEF3",
-    color: "#49343E",
+    backgroundColor: PetCareColors.softPink,
+    color: PetCareColors.textPrimary,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -364,10 +396,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 10,
-    backgroundColor: "#FFFFFF",
-    color: "#30232A",
+    borderColor: PetCareColors.border,
+    borderRadius: 12,
+    backgroundColor: PetCareColors.card,
+    color: PetCareColors.textPrimary,
   },
   messageInput: {
     minHeight: 76,
@@ -380,11 +412,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
+    borderColor: PetCareColors.border,
     borderRadius: 12,
   },
   secondaryButtonText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
 });

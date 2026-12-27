@@ -12,9 +12,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import {
+  AdminHomeSections,
+  AdminReminderInboxSection,
+} from "@/components/admin-home-sections";
 import { PetReminderSection } from "@/components/pet-reminder-section";
 import { PetPhotoPicker } from "@/components/pet-photo-picker";
-import { styles } from "@/constants/styles";
+import { PetCareColors, styles } from "@/constants/styles";
 import { useAuth } from "@/context/AuthContext";
 import {
   loadLocalPetPhotos,
@@ -77,8 +81,29 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function HomeScreen() {
-  const { user, session, isAdmin, signOut, authNotice, setAuthNotice } =
-    useAuth();
+  const { isRoleLoading } = useAuth();
+  if (isRoleLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator
+          color={PetCareColors.secondary}
+          style={{ marginVertical: 20 }}
+        />
+      </SafeAreaView>
+    );
+  }
+  return <UserHomeScreen />;
+}
+
+function UserHomeScreen() {
+  const {
+    user,
+    session,
+    authNotice,
+    setAuthNotice,
+    isAdmin,
+    roleError,
+  } = useAuth();
   const [pets, setPets] = useState<Pet[]>([]);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -496,14 +521,12 @@ export default function HomeScreen() {
           Asal: {item.country || "Belum diisi"}
         </Text>
         <View style={styles.actionRow}>
-          {!item.legacy_catalog_id || isAdmin ? (
-            <Pressable
-              style={styles.editButton}
-              onPress={() => beginEdit(item)}
-            >
-              <Text style={styles.editText}>Edit</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            style={styles.editButton}
+            onPress={() => beginEdit(item)}
+          >
+            <Text style={styles.editText}>Edit</Text>
+          </Pressable>
           <Pressable
             style={styles.detailButton}
             onPress={() => openPetDetails(item)}
@@ -511,19 +534,17 @@ export default function HomeScreen() {
             <Text style={styles.detailText}>Detail</Text>
           </Pressable>
 
-          {!item.legacy_catalog_id || isAdmin ? (
-            <Pressable
-              style={styles.deleteButton}
-              onPress={() => {
-                setDeleteId(item.id);
-                setDeleteOwnerId(user?.id ?? null);
-                setDeleteError("");
-                setActionError("");
-              }}
-            >
-              <Text style={styles.deleteText}>Hapus</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            style={styles.deleteButton}
+            onPress={() => {
+              setDeleteId(item.id);
+              setDeleteOwnerId(user?.id ?? null);
+              setDeleteError("");
+              setActionError("");
+            }}
+          >
+            <Text style={styles.deleteText}>Hapus</Text>
+          </Pressable>
         </View>
       </View>
     </View>
@@ -533,33 +554,50 @@ export default function HomeScreen() {
     <View>
       <View style={styles.header}>
         <Text style={styles.logo}>🐾</Text>
-        <View style={{ flex: 1 }}>
+        <View style={styles.headerTitle}>
           <Text style={styles.title}>Pet Care</Text>
-          <Text style={styles.subtitle}>Halo, {user?.user_metadata?.full_name || user?.email}</Text>
+          <Text style={styles.subtitle}>
+            Halo, {user?.user_metadata?.full_name || user?.email}
+          </Text>
         </View>
+        {!isAdmin ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/catalog")}
+            style={styles.navLink}
+          >
+            <Text style={styles.navLinkText}>Katalog</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            void signOut().catch((error: unknown) =>
-              setLoadError(getErrorMessage(error)),
-            );
-          }}
+          onPress={() => router.push("/profile")}
+          style={styles.navLink}
         >
-          <Text style={styles.detailText}>Keluar</Text>
+          <Text style={styles.navLinkText}>Profil</Text>
         </Pressable>
       </View>
 
-      <View style={styles.welcomeCard}>
-        <Text style={styles.welcomeTitle}>Rawat teman berbulu Anda</Text>
-        <Text style={styles.welcomeText}>
-          Catat dan kelola informasi hewan peliharaan Anda dengan aman.
-        </Text>
-      </View>
+      {isAdmin && user ? (
+        <AdminHomeSections userId={user.id} />
+      ) : (
+        <View style={styles.welcomeCard}>
+          <Text style={styles.welcomeTitle}>Rawat teman berbulu Anda</Text>
+          <Text style={styles.welcomeText}>
+            Catat dan kelola informasi hewan peliharaan Anda dengan aman.
+          </Text>
+        </View>
+      )}
 
       <Text style={styles.sectionTitle}>
         Hewan Saya
         {isUserDataReady && !loadError ? ` (${pets.length})` : ""}
       </Text>
+      {roleError ? (
+        <Text style={styles.formError}>
+          Role akun tidak dapat diverifikasi: {roleError}
+        </Text>
+      ) : null}
       {authNotice ? <Text style={styles.notice}>{authNotice}</Text> : null}
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
       {actionError ? <Text style={styles.formError}>{actionError}</Text> : null}
@@ -580,7 +618,10 @@ export default function HomeScreen() {
         </View>
       ) : null}
       {isLoading || !isUserDataReady ? (
-        <ActivityIndicator color="#A83268" style={{ marginVertical: 20 }} />
+        <ActivityIndicator
+          color={PetCareColors.secondary}
+          style={{ marginVertical: 20 }}
+        />
       ) : null}
       {isUserDataReady && !loadError && pets.length === 0 ? (
         <View style={styles.emptyState}>
@@ -591,7 +632,11 @@ export default function HomeScreen() {
           </Text>
         </View>
       ) : null}
+    </View>
+  );
 
+  const listFooter = (
+    <View>
       {isUserDataReady &&
       (!showForm || formOwnerId !== user?.id) ? (
         <Pressable
@@ -619,7 +664,7 @@ export default function HomeScreen() {
           <TextInput
             style={styles.input}
             placeholder="Nama hewan"
-            placeholderTextColor="#806A74"
+            placeholderTextColor={PetCareColors.textSecondary}
             value={petName}
             onChangeText={setPetName}
             maxLength={80}
@@ -627,7 +672,7 @@ export default function HomeScreen() {
           <TextInput
             style={styles.input}
             placeholder="Jenis (kucing, anjing, ...)"
-            placeholderTextColor="#806A74"
+            placeholderTextColor={PetCareColors.textSecondary}
             value={petType}
             onChangeText={setPetType}
             maxLength={50}
@@ -635,7 +680,7 @@ export default function HomeScreen() {
           <TextInput
             style={styles.input}
             placeholder="Umur (tahun)"
-            placeholderTextColor="#806A74"
+            placeholderTextColor={PetCareColors.textSecondary}
             value={petAge}
             onChangeText={setPetAge}
             keyboardType="number-pad"
@@ -643,7 +688,7 @@ export default function HomeScreen() {
           <TextInput
             style={styles.input}
             placeholder="Asal (opsional)"
-            placeholderTextColor="#806A74"
+            placeholderTextColor={PetCareColors.textSecondary}
             value={petCountry}
             onChangeText={setPetCountry}
             maxLength={80}
@@ -655,7 +700,7 @@ export default function HomeScreen() {
           <TextInput
             style={[styles.input, styles.descriptionInput]}
             placeholder="Tulis keterangan di sini (opsional)"
-            placeholderTextColor="#806A74"
+            placeholderTextColor={PetCareColors.textSecondary}
             value={petDescription}
             onChangeText={setPetDescription}
             multiline
@@ -669,7 +714,7 @@ export default function HomeScreen() {
             disabled={isSaving}
           >
             {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={PetCareColors.card} />
             ) : (
               <Text style={styles.buttonText}>
                 {editId ? "Simpan Perubahan" : "Simpan"}
@@ -719,29 +764,10 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {user && isUserDataReady ? <PetReminderSection pets={pets} /> : null}
-      {user && isUserDataReady ? (
-        <Pressable
-          style={styles.secureVaultLink}
-          onPress={() => router.push("/push")}
-        >
-          <Text style={styles.secureVaultLinkTitle}>Push Notifications</Text>
-          <Text style={styles.secureVaultLinkText}>
-            Buka halaman terpisah untuk mendaftarkan dan menyalin token push.
-          </Text>
-        </Pressable>
+      {user && isUserDataReady && !isAdmin ? (
+        <PetReminderSection pets={pets} />
       ) : null}
-      {user && isUserDataReady ? (
-        <Pressable
-          style={styles.secureVaultLink}
-          onPress={() => router.push("/secure-vault")}
-        >
-          <Text style={styles.secureVaultLinkTitle}>Demo Secure Token</Text>
-          <Text style={styles.secureVaultLinkText}>
-            Buka contoh penyimpanan token aman di halaman terpisah.
-          </Text>
-        </Pressable>
-      ) : null}
+      {user && !isAdmin ? <AdminReminderInboxSection /> : null}
     </View>
   );
 
@@ -753,14 +779,17 @@ export default function HomeScreen() {
         renderItem={renderPet}
         ListHeaderComponent={listHeader}
         ListFooterComponent={
-          <View style={{ height: 40 }} />
+          <View>
+            {listFooter}
+            <View style={{ height: 40 }} />
+          </View>
         }
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={() => void refreshPets()}
-            tintColor="#A83268"
+            tintColor={PetCareColors.secondary}
           />
         }
       />

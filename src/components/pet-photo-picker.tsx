@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { PetCareColors } from "@/constants/styles";
 
 type Props = {
   uri: string | null;
@@ -181,10 +182,12 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   preview: {
-    width: 180,
-    height: 180,
-    borderRadius: 16,
-    backgroundColor: "#FCE7F3",
+    width: "100%",
+    height: 220,
+    borderRadius: 20,
+    backgroundColor: PetCareColors.softPink,
+    borderWidth: 1,
+    borderColor: PetCareColors.border,
   },
   placeholder: {
     minHeight: 120,
@@ -192,22 +195,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#DDA8BF",
-    borderRadius: 14,
-    backgroundColor: "#FFF9FC",
+    borderColor: PetCareColors.border,
+    borderRadius: 18,
+    backgroundColor: "#FFFBFD",
   },
   placeholderIcon: {
     fontSize: 28,
   },
   placeholderText: {
     marginTop: 6,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
   },
   cameraButton: {
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   cameraButtonText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
     fontWeight: "700",
   },
   sourceActions: {
@@ -220,13 +223,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   galleryButton: {
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
   galleryButtonText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
   error: {
@@ -237,7 +240,7 @@ const styles = StyleSheet.create({
   cameraPanel: {
     height: 320,
     overflow: "hidden",
-    borderRadius: 14,
+    borderRadius: 18,
     backgroundColor: "#222222",
   },
   camera: {
@@ -247,7 +250,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     padding: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: PetCareColors.card,
   },
   captureButton: {
     flex: 1,
@@ -255,10 +258,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 42,
     borderRadius: 10,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   captureButtonText: {
-    color: "#FFFFFF",
+    color: PetCareColors.card,
     fontWeight: "700",
   },
   disabledButton: {
@@ -270,10 +273,10 @@ const styles = StyleSheet.create({
     minHeight: 42,
     paddingHorizontal: 18,
     borderRadius: 10,
-    backgroundColor: "#FCE7F3",
+    backgroundColor: PetCareColors.softPink,
   },
   cancelButtonText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "700",
   },
   removeButton: {
@@ -281,7 +284,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   removeButtonText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "600",
   },
 });

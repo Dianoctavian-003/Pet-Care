@@ -3,10 +3,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Image, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { PetReminderSection } from "@/components/pet-reminder-section";
+import { useAuth } from "@/context/AuthContext";
 import { styles } from "../../constants/styles";
 import { loadLocalPetPhotos } from "@/lib/local-pet-photos";
 
 export default function PetDetailsScreen() {
+  const { isAdmin, isRoleLoading, roleError } = useAuth();
   const { id, name, type, age, country, description } = useLocalSearchParams<{
     id?: string;
     name?: string;
@@ -131,7 +133,9 @@ export default function PetDetailsScreen() {
       </View>
 
       {photoError ? <Text style={styles.formError}>{photoError}</Text> : null}
-      <PetReminderSection pets={[{ id, name }]} petId={id} />
+      {!isRoleLoading && !roleError && !isAdmin ? (
+        <PetReminderSection pets={[{ id, name }]} petId={id} />
+      ) : null}
 
       <Pressable
         style={styles.detailReplaceButton}

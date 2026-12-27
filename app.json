@@ -8,6 +8,7 @@
     "scheme": "modul1",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.petcare.app",
       "icon": "./assets/images/paw-icon.png"
     },
     "android": {

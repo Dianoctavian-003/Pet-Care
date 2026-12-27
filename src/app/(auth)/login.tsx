@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/context/AuthContext";
+import { PetCareColors } from "@/constants/styles";
 import {
   getSupabaseClient,
   supabaseConfigurationError,
@@ -215,20 +216,22 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFF7FB",
+    backgroundColor: PetCareColors.background,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 22,
   },
   card: {
     alignSelf: "center",
     width: "100%",
     maxWidth: 440,
     padding: 24,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    backgroundColor: PetCareColors.card,
+    borderWidth: 1,
+    borderColor: PetCareColors.border,
   },
   emoji: {
     fontSize: 44,
@@ -236,7 +239,7 @@ const styles = StyleSheet.create({
   },
   title: {
     marginTop: 8,
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 28,
     fontWeight: "700",
     textAlign: "center",
@@ -244,7 +247,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 8,
     marginBottom: 20,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -253,9 +256,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 13,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 10,
-    backgroundColor: "#FFF9FC",
+    borderColor: PetCareColors.border,
+    borderRadius: 12,
+    backgroundColor: "#FFFBFD",
+    color: PetCareColors.textPrimary,
     fontSize: 15,
   },
   primaryButton: {
@@ -264,7 +268,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 4,
     borderRadius: 12,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   disabled: {
     opacity: 0.6,
@@ -283,11 +287,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   switchText: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontWeight: "600",
   },
   disabledSwitchText: {
-    color: "#777777",
+    color: PetCareColors.textSecondary,
   },
   error: {
     marginBottom: 12,

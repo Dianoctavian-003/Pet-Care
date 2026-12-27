@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { PetCareColors } from "@/constants/styles";
 
 const TOKEN_KEY = "pet-care-demo-token";
 
@@ -109,28 +110,28 @@ const styles = StyleSheet.create({
     marginTop: 24,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    borderColor: PetCareColors.border,
+    borderRadius: 16,
+    backgroundColor: PetCareColors.card,
   },
   title: {
-    color: "#A83268",
+    color: PetCareColors.secondary,
     fontSize: 18,
     fontWeight: "700",
   },
   description: {
     marginTop: 6,
     marginBottom: 12,
-    color: "#777777",
+    color: PetCareColors.textSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
   input: {
     padding: 11,
     borderWidth: 1,
-    borderColor: "#E0B5C8",
-    borderRadius: 9,
-    backgroundColor: "#FFF9FC",
+    borderColor: PetCareColors.border,
+    borderRadius: 12,
+    backgroundColor: "#FFFBFD",
   },
   actions: {
     flexDirection: "row",
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 9,
-    backgroundColor: "#A83268",
+    backgroundColor: PetCareColors.secondary,
   },
   buttonText: {
     color: "#FFFFFF",
@@ -149,11 +150,11 @@ const styles = StyleSheet.create({
   },
   status: {
     marginTop: 10,
-    color: "#246B45",
+    color: PetCareColors.success,
   },
   token: {
     marginTop: 6,
-    color: "#333333",
+    color: PetCareColors.textPrimary,
     fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
   },
 });
