@@ -1,42 +1,36 @@
 # Pet Care
 
-Mobile app for pet owners with account registration, protected sessions, and a
-per-user pet list stored in Supabase.
+Aplikasi mobile untuk pemilik hewan peliharaan yang dilengkapi dengan fitur pendaftaran akun, pengelolaan sesi login yang aman, serta daftar hewan peliharaan pribadi setiap pengguna yang disimpan menggunakan Supabase.
 
-## Setup
+## Persiapan
 
-1. Install packages with `npm install`.
-2. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_SUPABASE_URL` and
-   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your Supabase project. The
-   publishable key is intended for client apps; never put a service-role key
-   here.
-3. In the Supabase SQL Editor, run `supabase/schema.sql`, then
-   `supabase/migrate-catalog-pets.sql` to create the global example catalog,
-   migrate the old per-account examples, and apply its row-level security.
-4. Run `supabase/migrate-admin-reminders.sql` to add the protected Admin Global
-   pet directory, general reminders, target policies, and dispatch queue.
-5. Start Expo Go with `npx expo start --go`.
+1. Instal seluruh package yang dibutuhkan dengan menjalankan `npm install`.
+2. Salin file `.env.example` menjadi `.env`, kemudian isi `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sesuai dengan konfigurasi proyek Supabase. Publishable key digunakan untuk aplikasi client. Jangan pernah memasukkan service-role key ke dalam file ini.
+3. Buka SQL Editor di Supabase, kemudian jalankan file `supabase/schema.sql`, dilanjutkan dengan `supabase/migrate-catalog-pets.sql` untuk membuat katalog contoh hewan peliharaan global, memindahkan data contoh lama dari masing-masing akun, dan menerapkan Row Level Security (RLS).
+4. Jalankan `supabase/migrate-admin-reminders.sql` untuk menambahkan direktori hewan peliharaan Admin Global yang terlindungi, pengingat umum, kebijakan target penerima, dan antrean pengiriman notifikasi.
+5. Jalankan aplikasi menggunakan Expo Go dengan perintah `npx expo start --go`.
 
-The app supports email sign-up and sign-in, session restoration, sign-out,
-protected routes, and create/read/update/delete operations for personal pets.
-RLS limits each user to their own pet rows. Authenticated users can read the
-shared example catalog; only users with the `admin` role can change it. Push
-notifications and the SecureStore demonstration are available from Profile.
-Pet profiles and uploaded photos are stored in Supabase; photos are also cached
-locally. Personal care reminders remain local to each device. Admin Global
-reminders are stored separately in Supabase and are visible only to the
-selected pet owners (or owners of any registered pet for an all-pets reminder).
+Aplikasi ini mendukung fitur pendaftaran dan login menggunakan email, pemulihan sesi login secara otomatis, logout, protected routes, serta operasi tambah, baca, ubah, dan hapus (CRUD) data hewan peliharaan pribadi.
 
-## Global example catalog and roles
+RLS membatasi setiap pengguna agar hanya dapat mengakses data hewan peliharaan miliknya sendiri. Pengguna yang sudah login dapat membaca katalog contoh hewan peliharaan bersama, sedangkan hanya pengguna dengan role `admin` yang dapat mengubah data katalog tersebut.
 
-The migration moves the existing Milo, Luna, and Oyen examples from per-user
-`pets` rows into the shared `pet_catalog` table, then removes only those rows
-marked with a non-null `legacy_catalog_id`. Personal pet records are retained.
-The migration is safe to rerun.
+Fitur push notification dan demonstrasi SecureStore tersedia melalui halaman Profile.
 
-New accounts receive the `user` role automatically. To grant Global Admin to
-an existing account, run this in the Supabase SQL Editor after replacing the
-email address with the account's registered email:
+Data profil hewan peliharaan dan foto yang diunggah disimpan di Supabase. Foto juga disimpan dalam cache lokal perangkat.
+
+Pengingat perawatan pribadi disimpan secara lokal di masing-masing perangkat. Sementara itu, pengingat Admin Global disimpan secara terpisah di Supabase dan hanya dapat dilihat oleh pemilik hewan peliharaan yang dipilih sebagai penerima, atau pemilik hewan peliharaan yang terdaftar jika pengingat ditujukan untuk semua hewan peliharaan.
+
+## Katalog Hewan Peliharaan Global dan Role Pengguna
+
+Migrasi ini memindahkan data contoh Milo, Luna, dan Oyen yang sebelumnya tersimpan sebagai data pribadi di tabel `pets` ke tabel bersama `pet_catalog`.
+
+Setelah itu, migrasi hanya menghapus data yang memiliki nilai `legacy_catalog_id` tidak kosong. Data hewan peliharaan pribadi milik pengguna tetap dipertahankan.
+
+Migrasi ini aman untuk dijalankan kembali tanpa menyebabkan duplikasi atau menghapus data pribadi.
+
+Setiap akun baru secara otomatis mendapatkan role `user`.
+
+Untuk memberikan hak akses Global Admin kepada akun yang sudah terdaftar, jalankan perintah SQL berikut melalui Supabase SQL Editor. Ganti alamat email contoh dengan email akun yang sudah terdaftar:
 
 ```sql
 UPDATE public.user_roles AS roles
@@ -46,13 +40,13 @@ WHERE roles.user_id = account.id
   AND account.email = 'admin@example.com';
 ```
 
-Global Admin can manage rows in `pet_catalog`, but cannot read or change other
-users' private `pets` rows through the normal table API. The
-`admin_list_pets()` RPC exposes only the pet directory to verified Admin Global
-accounts; it does not grant admin write access to `pets`. Do not grant the
-mobile app a Supabase service-role or secret API key.
+Global Admin memiliki hak untuk mengelola data pada tabel `pet_catalog`, tetapi tidak dapat membaca atau mengubah data pribadi milik pengguna lain pada tabel `pets` melalui API tabel biasa.
 
-To verify catalog entries and roles, run:
+RPC `admin_list_pets()` hanya menyediakan akses ke direktori hewan peliharaan bagi akun yang telah diverifikasi sebagai Admin Global. RPC ini tidak memberikan hak akses tulis Admin terhadap tabel `pets`.
+
+Jangan pernah memberikan Supabase service-role key atau secret API key kepada aplikasi mobile.
+
+Untuk memeriksa data katalog dan role pengguna, jalankan perintah berikut:
 
 ```sql
 SELECT id, name, type, age
@@ -65,67 +59,122 @@ JOIN auth.users AS account ON account.id = roles.user_id
 ORDER BY account.email;
 ```
 
-## Supabase setup
+## Konfigurasi Supabase
 
-Create a Supabase project, then copy its Project URL and publishable/anon key
-from the project API settings into `.env`. Never share or commit `.env`. After
-changing environment variables, restart Expo with its cache cleared:
+1. Buat proyek baru di Supabase.
+2. Salin Project URL dan publishable/anon key dari pengaturan API proyek Supabase.
+3. Masukkan kedua nilai tersebut ke dalam file `.env`.
+4. Jangan membagikan atau mengunggah file `.env` ke repository Git.
+
+Setelah mengubah environment variables, jalankan ulang Expo dengan membersihkan cache menggunakan perintah:
 
 ```bash
 npx expo start --go --clear
 ```
 
-In Supabase Authentication settings, configure email confirmation as required
-by your project. When confirmation is enabled, users must confirm their email
-before signing in.
+Pada pengaturan Supabase Authentication, sesuaikan konfigurasi konfirmasi email dengan kebutuhan proyek.
 
-## Admin Global home and general reminders
+Jika fitur konfirmasi email diaktifkan, pengguna harus melakukan konfirmasi email terlebih dahulu sebelum dapat login ke aplikasi.
 
-The Admin Global home reads registered personal pets through the
-`admin_list_pets()` security-definer RPC. The RPC verifies `user_roles` and
-returns the owner's `full_name` metadata when available. Catalog CRUD continues
-to use `pet_catalog`; personal pets remain in `pets`.
+## Halaman Admin Global dan Pengingat Umum
 
-To enable scheduled general push reminders:
+Halaman utama Admin Global mengambil data hewan peliharaan pribadi yang telah terdaftar melalui RPC `admin_list_pets()`.
 
-1. Apply `supabase/migrate-admin-reminders.sql` in the Supabase SQL Editor.
-   It adds `admin_reminders` and `admin_reminder_targets`, read policies for
-   targeted owners, and RPCs for creating/claiming/completing reminders. It
-   does not change personal pet CRUD policies or personal local reminders.
-2. Deploy the dispatcher from the repository root:
+RPC tersebut memverifikasi role pengguna melalui tabel `user_roles` dan mengambil metadata `full_name` pemilik akun jika tersedia.
 
-   ```bash
-   supabase functions deploy dispatch-admin-reminders --no-verify-jwt --project-ref <project-ref>
-   ```
+Operasi CRUD untuk katalog global tetap menggunakan tabel `pet_catalog`, sedangkan data hewan peliharaan pribadi tetap disimpan di tabel `pets`.
 
-   The function authenticates service-to-service calls with the project's
-   default **Secret API key** using Supabase's `auth: "secret"` handler. That
-   key is not stored in the app.
-3. Enable `pg_cron` and `pg_net` in Supabase **Database > Extensions**. In
-   `supabase/schedule-admin-reminders.sql`, replace `<project-ref>` and
-   `<default-secret-api-key>` with the project URL and default Secret API key
-   from Supabase **Settings > API Keys**, then run the SQL once. It stores both
-   values in Supabase Vault and schedules the dispatcher once per minute.
-4. Register an Expo Push Token for each recipient device from
-   **Profile > Pengaturan Notifikasi**. Remote push requires a physical device
-   and a development/production build; Expo Go does not send Android remote
-   pushes.
+### Mengaktifkan Push Notification Terjadwal untuk Pengingat Umum
 
-The dispatcher finds due admin reminders, resolves owners from `pets`, reads
-their tokens from the existing `push_tokens` table, and submits batches to the
-Expo Push Service. A reminder remains visible in the app even if a recipient
-has no token or Expo rejects a push. The `sent` state means Expo accepted the
-push ticket(s), not that the operating system confirmed display on every device.
-The Push screen's delayed test calls the authenticated `send-push-test`
-function, which reads only the signed-in user's token and sends it to Expo.
-Ensure the current, rotated default Secret API key is available to the Edge
-Function as `SUPABASE_SECRET_KEY`; keep it out of the app and source control.
-Deploy it from the repository root with:
+Untuk mengaktifkan pengiriman push notification otomatis pada pengingat umum, ikuti langkah-langkah berikut:
+
+**1. Jalankan migrasi database**
+
+Jalankan file `supabase/migrate-admin-reminders.sql` melalui Supabase SQL Editor.
+
+File ini akan menambahkan:
+
+- Tabel `admin_reminders`.
+- Tabel `admin_reminder_targets`.
+- Kebijakan pembacaan data untuk pengguna yang menjadi target pengingat.
+- RPC untuk membuat, mengambil, dan menyelesaikan pengingat.
+
+Migrasi ini tidak mengubah kebijakan CRUD hewan peliharaan pribadi maupun pengingat lokal pribadi.
+
+**2. Deploy dispatcher**
+
+Jalankan perintah berikut dari direktori utama repository:
+
+```bash
+supabase functions deploy dispatch-admin-reminders --no-verify-jwt --project-ref <project-ref>
+```
+
+Function ini menggunakan default **Secret API key** milik proyek untuk autentikasi komunikasi antarservice melalui handler `auth: "secret"` dari Supabase.
+
+Key tersebut tidak disimpan di aplikasi mobile.
+
+**3. Aktifkan ekstensi database**
+
+Aktifkan `pg_cron` dan `pg_net` melalui menu:
+
+**Supabase Dashboard > Database > Extensions**
+
+Selanjutnya, buka file:
+
+`supabase/schedule-admin-reminders.sql`
+
+Ganti nilai berikut:
+
+- `<project-ref>` dengan project reference Supabase.
+- `<default-secret-api-key>` dengan default Secret API key dari menu **Supabase Settings > API Keys**.
+
+Setelah itu, jalankan SQL tersebut satu kali melalui SQL Editor.
+
+Konfigurasi ini akan menyimpan kedua nilai tersebut di Supabase Vault dan menjadwalkan dispatcher agar berjalan setiap satu menit.
+
+**4. Daftarkan Expo Push Token**
+
+Daftarkan Expo Push Token untuk setiap perangkat penerima melalui menu:
+
+**Profile > Pengaturan Notifikasi**
+
+Push notification jarak jauh memerlukan perangkat fisik serta development build atau production build.
+
+Expo Go tidak mendukung pengiriman Android remote push notification.
+
+### Cara Kerja Dispatcher Pengingat
+
+Dispatcher akan melakukan beberapa proses berikut:
+
+1. Mencari pengingat Admin yang sudah memasuki waktu pengiriman.
+2. Menentukan pemilik hewan peliharaan berdasarkan data pada tabel `pets`.
+3. Mengambil token notifikasi dari tabel `push_tokens`.
+4. Mengirimkan notifikasi secara berkelompok melalui Expo Push Service.
+
+Pengingat akan tetap muncul di aplikasi meskipun penerima tidak memiliki token notifikasi atau Expo menolak pengiriman push notification.
+
+Status `sent` menunjukkan bahwa Expo telah menerima ticket pengiriman notifikasi. Status tersebut tidak menjamin bahwa sistem operasi berhasil menampilkan notifikasi pada setiap perangkat.
+
+### Pengujian Push Notification
+
+Halaman Push menyediakan fitur pengujian notifikasi dengan jeda waktu tertentu melalui function `send-push-test` yang telah diautentikasi.
+
+Function ini hanya membaca token milik pengguna yang sedang login dan mengirimkan notifikasi ke Expo.
+
+Pastikan default Secret API key terbaru yang digunakan sudah tersedia pada Edge Function melalui environment variable:
+
+`SUPABASE_SECRET_KEY`
+
+Jangan pernah menyimpan key tersebut di aplikasi mobile maupun repository Git.
+
+Deploy function menggunakan perintah berikut dari direktori utama repository:
 
 ```bash
 supabase functions deploy send-push-test --project-ref <project-ref>
 ```
 
-The test displays an Expo ticket ID when Expo accepts the request. This does
-not confirm device delivery; check the push receipt for delivery-provider
-errors.
+Jika Expo menerima permintaan pengiriman notifikasi, aplikasi akan menampilkan Expo ticket ID.
+
+Namun, ticket ID bukan bukti bahwa notifikasi sudah berhasil diterima oleh perangkat.
+
+Untuk memastikan status pengiriman, periksa push receipt dan lihat apakah terdapat error dari penyedia layanan pengiriman notifikasi.
